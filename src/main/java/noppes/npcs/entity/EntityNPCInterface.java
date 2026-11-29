@@ -550,8 +550,28 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		}
 	}
 
+	protected void damageNpcArmor(DamageSource damageSource, float damage) {
+		// NPCs store armor in a custom map, so apply durability damage here
+		// (vanilla hurtArmor only handles Player inventories).
+		if (damage <= 0.0F)
+			return;
+		float amount = damage / 4.0F;
+		if (amount < 1.0F)
+			amount = 1.0F;
+		for (int i = 0; i < 4; i++) {
+			final int slot = i;
+			ItemStack stack = ItemStackWrapper.MCItem(inventory.getArmor(i));
+			if (stack != null && !stack.isEmpty()) {
+				stack.hurtAndBreak((int) amount, this, (e) -> {
+					inventory.setArmor(slot, null);
+				});
+			}
+		}
+	}
+
 	@Override
 	protected void actuallyHurt(DamageSource damageSrc, float damageAmount){
+		damageNpcArmor(damageSrc, damageAmount);
 		super.actuallyHurt(damageSrc, damageAmount);
 		combatHandler.damage(damageSrc, damageAmount);
 	}
