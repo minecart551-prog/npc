@@ -18,6 +18,7 @@ public class TaczGearsInterop {
 	private static final Logger logger = LoggerFactory.getLogger("customnpcs");
 
 	private static final String IGUN = "com.tacz.guns.api.item.IGun";
+	private static final String IAMMO = "com.tacz.guns.api.item.IAmmo";
 	private static final String OPERATOR = "com.tacz.guns.api.entity.IGunOperator";
 
 	private static volatile boolean probed = false;
@@ -25,6 +26,8 @@ public class TaczGearsInterop {
 	private static Throwable probeFailure;
 
 	private static Method getIGunOrNull;
+	private static Method getIAmmoOrNull;
+	private static Method isAmmoOfGun;
 	private static Method fromLivingEntity;
 	private static Method initialData;
 	private static Method draw;
@@ -49,9 +52,12 @@ public class TaczGearsInterop {
 		try {
 			ClassLoader loader = TaczGearsInterop.class.getClassLoader();
 			Class<?> iGun = Class.forName(IGUN, false, loader);
+			Class<?> iAmmo = Class.forName(IAMMO, false, loader);
 			Class<?> op = Class.forName(OPERATOR, false, loader);
 
 			getIGunOrNull = iGun.getMethod("getIGunOrNull", ItemStack.class);
+			getIAmmoOrNull = iAmmo.getMethod("getIAmmoOrNull", ItemStack.class);
+			isAmmoOfGun = iAmmo.getMethod("isAmmoOfGun", ItemStack.class, ItemStack.class);
 			getCurrentAmmoCount = iGun.getMethod("getCurrentAmmoCount", ItemStack.class);
 			setCurrentAmmoCount = iGun.getMethod("setCurrentAmmoCount", ItemStack.class, int.class);
 			hasBulletInBarrel = iGun.getMethod("hasBulletInBarrel", ItemStack.class);
@@ -68,6 +74,20 @@ public class TaczGearsInterop {
 		} catch (Throwable t) {
 			probeFailure = t;
 			available = false;
+		}
+	}
+
+	/** @return true if the ammo item is the exact type required by the gun */
+	public static boolean isAmmoOfGun(ItemStack gun, ItemStack ammo) {
+		try {
+			if (!isAvailable() || gun == null || ammo == null || ammo.isEmpty())
+				return false;
+			Object iAmmo = getIAmmoOrNull.invoke(null, ammo);
+			if (iAmmo == null)
+				return false;
+			return (Boolean) isAmmoOfGun.invoke(iAmmo, gun, ammo);
+		} catch (Throwable t) {
+			return false;
 		}
 	}
 

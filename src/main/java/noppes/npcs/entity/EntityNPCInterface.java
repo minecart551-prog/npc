@@ -645,7 +645,7 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		}
 
 		if (TaczGearsInterop.currentAmmo(gun) <= 0 && !TaczGearsInterop.bulletInBarrel(gun)) {
-			if (!consumeAmmoFromInventory())
+			if (!consumeAmmoFromInventory(gun))
 				return false;
 			TaczGearsInterop.loadRound(gun);
 		}
@@ -659,10 +659,10 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		return result != null && result.equals("SUCCESS");
 	}
 
-	private boolean consumeAmmoFromInventory() {
+	private boolean consumeAmmoFromInventory(ItemStack gun) {
 		for (java.util.Map.Entry<Integer, noppes.npcs.api.item.IItemStack> e : inventory.drops.entrySet()) {
 			noppes.npcs.api.item.IItemStack item = e.getValue();
-			if (item != null && !item.isEmpty() && "tacz:ammo".equals(item.getName())) {
+			if (item != null && !item.isEmpty() && TaczGearsInterop.isAmmoOfGun(gun, ItemStackWrapper.MCItem(item))) {
 				ItemStack mc = ItemStackWrapper.MCItem(item);
 				if (mc.getCount() <= 1)
 					inventory.drops.remove(e.getKey());
