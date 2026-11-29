@@ -648,8 +648,10 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		if (!TaczGearsInterop.isAvailable() || target == null || target.isDeadOrDying())
 			return false;
 		ItemStack gun = getMainHandItem();
-		if (!TaczGearsInterop.isGun(gun))
+		if (!TaczGearsInterop.isGun(gun)) {
+			System.out.println("[TACZ] tryFireRealGun: not a gun, mainhand=" + gun);
 			return false;
+		}
 
 		if (!taczGearsReady) {
 			TaczGearsInterop.initShooter(this);
@@ -657,8 +659,10 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		}
 
 		if (TaczGearsInterop.currentAmmo(gun) <= 0 && !TaczGearsInterop.bulletInBarrel(gun)) {
-			if (!consumeAmmoFromInventory(gun))
+			if (!consumeAmmoFromInventory(gun)) {
+				System.out.println("[TACZ] tryFireRealGun: no matching ammo in inventory");
 				return false;
+			}
 			TaczGearsInterop.loadRound(gun);
 		}
 
@@ -668,26 +672,32 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		float yaw = (float) (Mth.atan2(-dx, dz) * (180.0F / (float) Math.PI));
 		float pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * (180.0F / (float) Math.PI));
 		String result = TaczGearsInterop.shoot(this, pitch, yaw);
-		return result != null && result.equals("SUCCESS");
+		System.out.println("[TACZ] tryFireRealGun: shoot result=" + result);
+		return true;
 	}
 
 	private boolean consumeAmmoFromInventory(ItemStack gun) {
+		Integer foundKey = null;
 		for (java.util.Map.Entry<Integer, noppes.npcs.api.item.IItemStack> e : inventory.drops.entrySet()) {
 			noppes.npcs.api.item.IItemStack item = e.getValue();
 			if (item != null && !item.isEmpty() && TaczGearsInterop.isAmmoOfGun(gun, ItemStackWrapper.MCItem(item))) {
-				ItemStack mc = ItemStackWrapper.MCItem(item);
-				if (mc.getCount() <= 1)
-					inventory.drops.remove(e.getKey());
-				else {
-					ItemStack remaining = mc.copy();
-					remaining.setCount(mc.getCount() - 1);
-					inventory.drops.put(e.getKey(), NpcAPI.Instance().getIItemStack(remaining));
-				}
-				updateClient = true;
-				return true;
+				foundKey = e.getKey();
+				break;
 			}
 		}
-		return false;
+		if (foundKey == null)
+			return false;
+		noppes.npcs.api.item.IItemStack item = inventory.drops.get(foundKey);
+		ItemStack mc = ItemStackWrapper.MCItem(item);
+		if (mc.getCount() <= 1)
+			inventory.drops.remove(foundKey);
+		else {
+			ItemStack remaining = mc.copy();
+			remaining.setCount(mc.getCount() - 1);
+			inventory.drops.put(foundKey, NpcAPI.Instance().getIItemStack(remaining));
+		}
+		updateClient = true;
+		return true;
 	}
 
 	private boolean taczGearsReady = false;
