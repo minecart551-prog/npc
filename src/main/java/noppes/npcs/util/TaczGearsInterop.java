@@ -145,17 +145,36 @@ public class TaczGearsInterop {
 	 * Fire the gun at the given look angles (Minecraft pitch/yRot in degrees).
 	 * @return "SUCCESS" on a successful shot
 	 */
-	public static long getShootCoolDown(LivingEntity entity) {
-		Object op = operator(entity);
-		if (op == null) return 0;
+	public static long getShootInterval(LivingEntity shooter, ItemStack gun) {
 		try {
-			Method m = op.getClass().getMethod("getSynShootCoolDown");
-			long cd = (Long) m.invoke(op);
-			if (cd <= 0) cd = 300; // fallback ~6 ticks
-			return cd;
+			// iGun = IGun.getIGunOrNull(gun)
+			Object iGun = getIGunOrNull.invoke(null, gun);
+			if (iGun == null) return 300;
+			// gunId = iGun.getGunId(gun)
+			Object gunId = iGun.getClass().getMethod("getGunId", ItemStack.class).invoke(iGun, gun);
+			// TimelessAPI.getCommonGunIndex(gunId)
+			Class<?> timeless = Class.forName("com.tacz.guns.api.TimelessAPI", false, TaczGearsInterop.class.getClassLoader());
+			Method getCommonGunIndex = timeless.getMethod("getCommonGunIndex", gunId.getClass());
+			Object opt = getCommonGunIndex.invoke(null, gunId);
+			// Optional.get()
+			if (!(Boolean) opt.getClass().getMethod("isPresent").invoke(opt)) return 300;
+			Object gunIndex = opt.getClass().getMethod("get").invoke(opt);
+			// gunIndex.getGunData()
+			Object gunData = gunIndex.getClass().getMethod("getGunData").invoke(gunIndex);
+			// fireMode = iGun.getFireMode(gun)
+			Object fireMode = iGun.getClass().getMethod("getFireMode", ItemStack.class).invoke(iGun, gun);
+			// gunData.getShootInterval(shooter, fireMode, gun)
+			long ms = (Long) gunData.getClass().getMethod("getShootInterval", LivingEntity.class, fireMode.getClass(), ItemStack.class).invoke(gunData, shooter, fireMode, gun);
+			if (ms <= 0) ms = 300;
+			return ms;
 		} catch (Throwable t) {
+			logOnce(t);
 			return 300;
 		}
+	}
+
+	public static long getShootCoolDown(LivingEntity entity) {
+		return 0; // unused now
 	}
 
 	public static String shoot(LivingEntity entity, float pitch, float yaw) {
