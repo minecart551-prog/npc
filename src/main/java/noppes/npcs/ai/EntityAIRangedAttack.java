@@ -6,6 +6,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import noppes.npcs.api.constants.AnimationType;
 import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.util.TaczGearsInterop;
 
 import java.util.EnumSet;
 
@@ -33,7 +34,12 @@ public class EntityAIRangedAttack extends Goal{
     public boolean canUse(){
     	attackTarget = this.npc.getTarget();
 
-        if (attackTarget == null || !attackTarget.isAlive() || !npc.isInRange(attackTarget, npc.stats.aggroRange) || this.npc.inventory.getProjectile() == null)
+        if (attackTarget == null || !attackTarget.isAlive() || !npc.isInRange(attackTarget, npc.stats.aggroRange))
+        	return false;
+
+        // Real gears (TACZ): allow ranged attack when a gun is held even without a configured projectile
+        boolean hasGun = this.npc.advanced.useRealGears || (TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(this.npc.getMainHandItem()));
+        if (!hasGun && this.npc.inventory.getProjectile() == null)
         	return false;
         		
         
