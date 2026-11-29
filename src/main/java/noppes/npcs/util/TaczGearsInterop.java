@@ -145,6 +145,19 @@ public class TaczGearsInterop {
 	 * Fire the gun at the given look angles (Minecraft pitch/yRot in degrees).
 	 * @return "SUCCESS" on a successful shot
 	 */
+	public static long getShootCoolDown(LivingEntity entity) {
+		Object op = operator(entity);
+		if (op == null) return 0;
+		try {
+			Method m = op.getClass().getMethod("getSynShootCoolDown");
+			long cd = (Long) m.invoke(op);
+			if (cd <= 0) cd = 300; // fallback ~6 ticks
+			return cd;
+		} catch (Throwable t) {
+			return 300;
+		}
+	}
+
 	public static String shoot(LivingEntity entity, float pitch, float yaw) {
 		Object op = operator(entity);
 		if (op == null) return "NO_OPERATOR";

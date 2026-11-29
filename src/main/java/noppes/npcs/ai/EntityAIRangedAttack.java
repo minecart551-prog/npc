@@ -89,28 +89,33 @@ public class EntityAIRangedAttack extends Goal{
         
         if (this.rangedAttackTime-- <= 0){
             if (var1 <= (double)range && (this.npc.getSensing().hasLineOfSight(this.attackTarget) || this.npc.stats.ranged.getFireType() == 2)){
-            	 if (this.burstCount++ <= this.npc.stats.ranged.getBurst()){
-                     this.rangedAttackTime = this.npc.stats.ranged.getBurstDelay();
-                 }
-                 else{
-                	 this.burstCount = 0;
-                	 this.hasFired = true;
-                	 this.rangedAttackTime = this.npc.stats.ranged.getDelayRNG();
-                 }
-            	 
-            	 if (this.burstCount > 1){
-            		 boolean indirect = false;
-            		 
-            		 switch(this.npc.stats.ranged.getFireType()){
-            		     case 1 : indirect = var1 > (double)range / 2; break;
-            		     case 2 : indirect = !this.npc.getSensing().hasLineOfSight(this.attackTarget);
-            		 }
-            		 
-            		 this.npc.performRangedAttack(this.attackTarget, indirect ? 1 : 0);
-            		 if (this.npc.currentAnimation != AnimationType.AIM){
-            			npc.swing(InteractionHand.MAIN_HAND);
-            		 }
-                 }
+            boolean realGears = this.npc.advanced.useRealGears && TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(this.npc.getMainHandItem());
+            if (realGears) {
+                this.npc.performRangedAttack(this.attackTarget, 0);
+                if (this.npc.currentAnimation != AnimationType.AIM){
+                    npc.swing(InteractionHand.MAIN_HAND);
+                }
+                long cd = TaczGearsInterop.getShootCoolDown(this.npc);
+                this.rangedAttackTime = Math.max(1, (int)(cd / 50) + 1);
+                this.burstCount = 0;
+            } else if (this.burstCount++ <= this.npc.stats.ranged.getBurst()) {
+                this.rangedAttackTime = this.npc.stats.ranged.getBurstDelay();
+                if (this.burstCount > 1) {
+                    boolean indirect = false;
+                    switch(this.npc.stats.ranged.getFireType()){
+                        case 1 : indirect = var1 > (double)range / 2; break;
+                        case 2 : indirect = !this.npc.getSensing().hasLineOfSight(this.attackTarget);
+                    }
+                    this.npc.performRangedAttack(this.attackTarget, indirect ? 1 : 0);
+                    if (this.npc.currentAnimation != AnimationType.AIM){
+                        npc.swing(InteractionHand.MAIN_HAND);
+                    }
+                }
+            } else {
+                this.burstCount = 0;
+                this.hasFired = true;
+                this.rangedAttackTime = this.npc.stats.ranged.getDelayRNG();
+            }
             } 
         }
     }
