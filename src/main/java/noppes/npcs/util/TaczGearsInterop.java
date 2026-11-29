@@ -145,6 +145,50 @@ public class TaczGearsInterop {
 	 * Fire the gun at the given look angles (Minecraft pitch/yRot in degrees).
 	 * @return "SUCCESS" on a successful shot
 	 */
+	public static int getMagCapacity(ItemStack gun) {
+		try {
+			Object iGun = getIGunOrNull.invoke(null, gun);
+			if (iGun == null) return 0;
+			Object gunId = iGun.getClass().getMethod("getGunId", ItemStack.class).invoke(iGun, gun);
+			Class<?> timeless = Class.forName("com.tacz.guns.api.TimelessAPI", false, TaczGearsInterop.class.getClassLoader());
+			Object opt = timeless.getMethod("getCommonGunIndex", gunId.getClass()).invoke(null, gunId);
+			if (!(Boolean) opt.getClass().getMethod("isPresent").invoke(opt)) return 0;
+			Object gunIndex = opt.getClass().getMethod("get").invoke(opt);
+			Object gunData = gunIndex.getClass().getMethod("getGunData").invoke(gunIndex);
+			// try attachment-aware
+			try {
+				Class<?> utils = Class.forName("com.tacz.guns.util.AttachmentDataUtils", false, TaczGearsInterop.class.getClassLoader());
+				Method m = utils.getMethod("getAmmoCountWithAttachment", ItemStack.class, gunData.getClass());
+				return (Integer) m.invoke(null, gun, gunData);
+			} catch (Throwable t) {
+				return (Integer) gunData.getClass().getMethod("getAmmoAmount").invoke(gunData);
+			}
+		} catch (Throwable t) {
+			logOnce(t);
+			return 0;
+		}
+	}
+
+	public static long getReloadTimeMs(ItemStack gun) {
+		try {
+			Object iGun = getIGunOrNull.invoke(null, gun);
+			if (iGun == null) return 2000;
+			Object gunId = iGun.getClass().getMethod("getGunId", ItemStack.class).invoke(iGun, gun);
+			Class<?> timeless = Class.forName("com.tacz.guns.api.TimelessAPI", false, TaczGearsInterop.class.getClassLoader());
+			Object opt = timeless.getMethod("getCommonGunIndex", gunId.getClass()).invoke(null, gunId);
+			if (!(Boolean) opt.getClass().getMethod("isPresent").invoke(opt)) return 2000;
+			Object gunIndex = opt.getClass().getMethod("get").invoke(opt);
+			Object gunData = gunIndex.getClass().getMethod("getGunData").invoke(gunIndex);
+			Object reloadData = gunData.getClass().getMethod("getReloadData").invoke(gunData);
+			Object feed = reloadData.getClass().getMethod("getFeed").invoke(reloadData);
+			float emptyTime = (Float) feed.getClass().getMethod("getEmptyTime").invoke(feed);
+			return (long) (emptyTime * 1000f);
+		} catch (Throwable t) {
+			logOnce(t);
+			return 2000;
+		}
+	}
+
 	public static long getShootInterval(LivingEntity shooter, ItemStack gun) {
 		try {
 			// iGun = IGun.getIGunOrNull(gun)
@@ -187,6 +231,18 @@ public class TaczGearsInterop {
 			logOnce(t);
 			return "ERROR";
 		}
+	}
+
+	public static void setCurrentAmmoCount(ItemStack gun, int ammoCount) {
+		Object gunObj = iGun(gun);
+		if (gunObj == null) return;
+		try { setCurrentAmmoCount.invoke(gunObj, gun, ammoCount); } catch (Throwable t) { logOnce(t); }
+	}
+
+	public static void setBulletInBarrel(ItemStack gun, boolean bulletInBarrel) {
+		Object gunObj = iGun(gun);
+		if (gunObj == null) return;
+		try { setBulletInBarrel.invoke(gunObj, gun, bulletInBarrel); } catch (Throwable t) { logOnce(t); }
 	}
 
 	public static int currentAmmo(ItemStack gun) {

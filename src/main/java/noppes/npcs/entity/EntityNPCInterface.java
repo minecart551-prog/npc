@@ -668,27 +668,46 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		if (!TaczGearsInterop.isAvailable() || target == null || target.isDeadOrDying())
 			return false;
 		ItemStack gun = getMainHandItem();
-		if (!TaczGearsInterop.isGun(gun)) {
-			System.out.println("[TACZ] tryFireRealGun: not a gun, mainhand=" + gun);
+		if (!TaczGearsInterop.isGun(gun))
 			return false;
-		}
 
 		if (!taczGearsReady) {
 			TaczGearsInterop.initShooter(this);
 			taczGearsReady = true;
 		}
 
+		long now = System.currentTimeMillis();
+
+		// still reloading -> wait
+		if (now < taczReloadUntil) {
+			return true;
+		}
+
+		// pending ammo from a finished reload -> load it into the gun
+		if (taczPendingAmmo > 0) {
+			TaczGearsInterop.setCurrentAmmoCount(gun, taczPendingAmmo);
+			TaczGearsInterop.setBulletInBarrel(gun, false);
+			taczPendingAmmo = 0;
+		}
+
+		// empty mag -> start a reload (consume ammo, set delay, no shot this tick)
 		if (TaczGearsInterop.currentAmmo(gun) <= 0 && !TaczGearsInterop.bulletInBarrel(gun)) {
-			if (!consumeAmmoFromInventory(gun)) {
+			int consumed = consumeAmmoForReload(gun);
+			if (consumed <= 0) {
 				System.out.println("[TACZ] tryFireRealGun: no matching ammo in inventory");
 				return false;
 			}
-			TaczGearsInterop.loadRound(gun);
+			taczPendingAmmo = consumed;
+			long reloadMs = TaczGearsInterop.getReloadTimeMs(gun);
+			taczReloadUntil = now + reloadMs;
+			System.out.println("[TACZ] tryFireRealGun: reloading " + consumed + " rounds for " + reloadMs + "ms");
+			return true;
 		}
 
-		// bolt (manual-action guns) so the chambered round is ready
+		// bolt (manual-action) so the chambered round is ready
 		if (!TaczGearsInterop.bulletInBarrel(gun)) {
 			TaczGearsInterop.bolt(this);
+			return true; // fire next tick once bolting completes
 		}
 
 		double dx = target.getX() - this.getX();
@@ -699,12 +718,41 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		String result = TaczGearsInterop.shoot(this, pitch, yaw);
 		if ("NEED_BOLT".equals(result)) {
 			TaczGearsInterop.bolt(this);
-			// bolted now; fire on next tick
 			System.out.println("[TACZ] tryFireRealGun: bolted, will fire next tick");
+			return true;
+		}
+		if ("NO_AMMO".equals(result)) {
+			// shouldn't happen, but retry reload next tick
 			return true;
 		}
 		System.out.println("[TACZ] tryFireRealGun: shoot result=" + result);
 		return true;
+	}
+
+	private int consumeAmmoForReload(ItemStack gun) {
+		int capacity = TaczGearsInterop.getMagCapacity(gun);
+		if (capacity <= 0) capacity = 30;
+		int consumed = 0;
+		java.util.List<Integer> toRemove = new java.util.ArrayList<>();
+		for (java.util.Map.Entry<Integer, noppes.npcs.api.item.IItemStack> e : inventory.drops.entrySet()) {
+			if (consumed >= capacity) break;
+			noppes.npcs.api.item.IItemStack item = e.getValue();
+			if (item != null && !item.isEmpty() && TaczGearsInterop.isAmmoOfGun(gun, ItemStackWrapper.MCItem(item))) {
+				ItemStack mc = ItemStackWrapper.MCItem(item);
+				int take = Math.min(mc.getCount(), capacity - consumed);
+				if (mc.getCount() <= take)
+					toRemove.add(e.getKey());
+				else {
+					ItemStack remaining = mc.copy();
+					remaining.setCount(mc.getCount() - take);
+					inventory.drops.put(e.getKey(), NpcAPI.Instance().getIItemStack(remaining));
+				}
+				consumed += take;
+				updateClient = true;
+			}
+		}
+		for (Integer k : toRemove) inventory.drops.remove(k);
+		return consumed;
 	}
 
 	private boolean consumeAmmoFromInventory(ItemStack gun) {
@@ -732,6 +780,8 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 	}
 
 	private boolean taczGearsReady = false;
+	private int taczPendingAmmo = 0;
+	private long taczReloadUntil = 0;
 
 	public EntityProjectile shoot(LivingEntity entity, int accuracy, ItemStack proj, boolean indirect){
 		return shoot(entity.getX(), entity.getBoundingBox().minY + (double)(entity.getBbHeight() / 2.0F), entity.getZ(), accuracy, proj, indirect);
