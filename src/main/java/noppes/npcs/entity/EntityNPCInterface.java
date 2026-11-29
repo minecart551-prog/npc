@@ -686,12 +686,23 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 			TaczGearsInterop.loadRound(gun);
 		}
 
+		// bolt (manual-action guns) so the chambered round is ready
+		if (!TaczGearsInterop.bulletInBarrel(gun)) {
+			TaczGearsInterop.bolt(this);
+		}
+
 		double dx = target.getX() - this.getX();
 		double dy = target.getEyeY() - this.getEyeY();
 		double dz = target.getZ() - this.getZ();
 		float yaw = (float) (Mth.atan2(-dx, dz) * (180.0F / (float) Math.PI));
 		float pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * (180.0F / (float) Math.PI));
 		String result = TaczGearsInterop.shoot(this, pitch, yaw);
+		if ("NEED_BOLT".equals(result)) {
+			TaczGearsInterop.bolt(this);
+			// bolted now; fire on next tick
+			System.out.println("[TACZ] tryFireRealGun: bolted, will fire next tick");
+			return true;
+		}
 		System.out.println("[TACZ] tryFireRealGun: shoot result=" + result);
 		return true;
 	}
