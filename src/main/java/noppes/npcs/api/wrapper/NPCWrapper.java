@@ -275,6 +275,7 @@ public class NPCWrapper<T extends EntityNPCInterface> extends EntityLivingWrappe
 	@Override
 	public void useRealGears(boolean bo) {
 		entity.advanced.useRealGears = bo;
+		entity.updateAI = true;
 	}
 
 	@Override

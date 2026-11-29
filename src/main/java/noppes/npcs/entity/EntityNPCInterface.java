@@ -779,7 +779,7 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 
         	this.goalSelector.addGoal(this.taskCount, aiAttackTarget = new EntityAIAttackTarget(this));
         	
-        	if(this.inventory.getProjectile() != null){
+        	if(this.inventory.getProjectile() != null || this.advanced.useRealGears){
         		this.goalSelector.addGoal(this.taskCount++, aiRange = new EntityAIRangedAttack(this));
         	}
         }
