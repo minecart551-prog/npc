@@ -7,6 +7,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
 import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.util.TaczGearsInterop;
 
 import java.util.EnumSet;
 
@@ -40,6 +41,10 @@ public class EntityAIAttackTarget extends Goal{
         int melee = this.npc.stats.ranged.getMeleeRange();
         if (this.npc.inventory.getProjectile() != null && (melee <= 0 || !this.npc.isInRange(entitylivingbase, melee))){
       	   return false;
+        }
+        // Real TACZ gears: don't melee while holding a gun; keep distance and shoot.
+        if (this.npc.advanced.useRealGears && TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(this.npc.getMainHandItem())){
+            return false;
         }
         
     	this.entityTarget = entitylivingbase;
