@@ -87,6 +87,7 @@ import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.client.*;
 import noppes.npcs.roles.*;
 import noppes.npcs.util.GameProfileAlt;
+import noppes.npcs.util.TaczGearsInterop;
 import java.util.*;
 
 public abstract class EntityNPCInterface extends PathfinderMob implements RangedAttackMob {
@@ -588,6 +589,10 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 
 	@Override
 	public void performRangedAttack(LivingEntity entity, float f) {
+        // Real TACZ gears: fire the held gun like a player, using ammo from the NPC inventory
+        if (advanced.useRealGears && tryFireRealGun(entity))
+            return;
+
         final ItemStack proj = ItemStackWrapper.MCItem(inventory.getProjectile());
         if(proj == null){
     		updateAI = true;
@@ -623,6 +628,58 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
         EventHooks.onNPCRangedLaunched(this, event);
     }
 	
+	/**
+	 * Fire the TACZ gun in the mainhand like a player would.
+	 * @return true when a shot was attempted via TACZ
+	 */
+	private boolean tryFireRealGun(LivingEntity target) {
+		if (!TaczGearsInterop.isAvailable() || target == null || target.isDeadOrDying())
+			return false;
+		ItemStack gun = getMainHandItem();
+		if (!TaczGearsInterop.isGun(gun))
+			return false;
+
+		if (!taczGearsReady) {
+			TaczGearsInterop.initShooter(this);
+			taczGearsReady = true;
+		}
+
+		if (TaczGearsInterop.currentAmmo(gun) <= 0 && !TaczGearsInterop.bulletInBarrel(gun)) {
+			if (!consumeAmmoFromInventory())
+				return false;
+			TaczGearsInterop.loadRound(gun);
+		}
+
+		double dx = target.getX() - this.getX();
+		double dy = target.getEyeY() - this.getEyeY();
+		double dz = target.getZ() - this.getZ();
+		float yaw = (float) (Mth.atan2(-dx, dz) * (180.0F / (float) Math.PI));
+		float pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * (180.0F / (float) Math.PI));
+		String result = TaczGearsInterop.shoot(this, pitch, yaw);
+		return result != null && result.equals("SUCCESS");
+	}
+
+	private boolean consumeAmmoFromInventory() {
+		for (java.util.Map.Entry<Integer, noppes.npcs.api.item.IItemStack> e : inventory.drops.entrySet()) {
+			noppes.npcs.api.item.IItemStack item = e.getValue();
+			if (item != null && !item.isEmpty() && "tacz:ammo".equals(item.getName())) {
+				ItemStack mc = ItemStackWrapper.MCItem(item);
+				if (mc.getCount() <= 1)
+					inventory.drops.remove(e.getKey());
+				else {
+					ItemStack remaining = mc.copy();
+					remaining.setCount(mc.getCount() - 1);
+					inventory.drops.put(e.getKey(), NpcAPI.Instance().getIItemStack(remaining));
+				}
+				updateClient = true;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private boolean taczGearsReady = false;
+
 	public EntityProjectile shoot(LivingEntity entity, int accuracy, ItemStack proj, boolean indirect){
 		return shoot(entity.getX(), entity.getBoundingBox().minY + (double)(entity.getBbHeight() / 2.0F), entity.getZ(), accuracy, proj, indirect);
 	}
@@ -1746,6 +1803,8 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
     protected float getDamageAfterArmorAbsorb(DamageSource source, float damage){
 		if(role.getType() == RoleType.COMPANION)
 			damage = ((RoleCompanion)role).getDamageAfterArmorAbsorb(source, damage);
+		if(advanced.useRealGears && TaczGearsInterop.isAvailable())
+			damage = super.getDamageAfterArmorAbsorb(source, damage);
     	return damage;
     }
 

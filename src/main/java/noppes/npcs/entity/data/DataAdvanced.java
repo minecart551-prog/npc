@@ -48,6 +48,7 @@ public class DataAdvanced implements INPCAdvanced{
     public boolean defendFaction = false;
 	public boolean disablePitch = false;
 	public boolean canRideVehicles = true;
+	public boolean useRealGears = false;
 	public DataScenes scenes;
 
     public DataAdvanced(EntityNPCInterface npc) {
@@ -76,6 +77,7 @@ public class DataAdvanced implements INPCAdvanced{
         compound.putBoolean("DefendFaction", defendFaction);
         compound.putBoolean("DisablePitch", disablePitch);
         compound.putBoolean("CanRideVehicles", canRideVehicles);
+        compound.putBoolean("UseRealGears", useRealGears);
 
         compound.putInt("Role", this.npc.role.getType());
         compound.putInt("NpcJob", this.npc.job.getType());
@@ -110,6 +112,7 @@ public class DataAdvanced implements INPCAdvanced{
         defendFaction = compound.getBoolean("DefendFaction");
         disablePitch = compound.getBoolean("DisablePitch");
         canRideVehicles = !compound.contains("CanRideVehicles") || compound.getBoolean("CanRideVehicles");
+        useRealGears = compound.getBoolean("UseRealGears");
 
         setRole(compound.getInt("Role"));
         setJob(compound.getInt("NpcJob"));

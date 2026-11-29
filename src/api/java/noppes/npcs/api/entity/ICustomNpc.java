@@ -117,6 +117,18 @@ public interface ICustomNpc<T extends Mob> extends IMob<T> {
 	 * Set whether this NPC may ride ImmersiveAircraft vehicles.
 	 */
 	public void setCanRideVehicles(boolean bo);
+
+	/**
+	 * Enable/disable real TACZ gears: when true and a TACZ gun is held in the
+	 * mainhand, the NPC fires it like a player (damage, rate, durability, ammo
+	 * from the NPC inventory) and its armor takes damage like a player's.
+	 */
+	public void useRealGears(boolean bo);
+
+	/**
+	 * @return whether real TACZ gears mode is enabled
+	 */
+	public boolean isUsingRealGears();
 	/**
 	 * Adds another script file to this NPC's scripts. The file must be a
 	 * registered script (from the scripts folder, e.g. "traders/new/gunshop.js").

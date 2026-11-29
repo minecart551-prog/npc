@@ -273,6 +273,16 @@ public class NPCWrapper<T extends EntityNPCInterface> extends EntityLivingWrappe
 	}
 
 	@Override
+	public void useRealGears(boolean bo) {
+		entity.advanced.useRealGears = bo;
+	}
+
+	@Override
+	public boolean isUsingRealGears() {
+		return entity.advanced.useRealGears;
+	}
+
+	@Override
 	public boolean addScript(String scriptName) {
 		return entity.script.addScript(scriptName);
 	}
