@@ -95,8 +95,8 @@ public class EntityAIRangedAttack extends Goal{
                 if (this.npc.currentAnimation != AnimationType.AIM){
                     npc.swing(InteractionHand.MAIN_HAND);
                 }
-                long cd = TaczGearsInterop.getShootInterval(this.npc, this.npc.getMainHandItem());
-                this.rangedAttackTime = Math.max(1, (int)(cd / 50) + 1);
+                // Fire every tick; TACZ's internal cooldown (getShootCoolDown) gates the actual shot.
+                this.rangedAttackTime = 0;
                 this.burstCount = 0;
             } else if (this.burstCount++ <= this.npc.stats.ranged.getBurst()) {
                 this.rangedAttackTime = this.npc.stats.ranged.getBurstDelay();
