@@ -39,12 +39,14 @@ public class EntityAIAttackTarget extends Goal{
         }
 
         int melee = this.npc.stats.ranged.getMeleeRange();
-        if (this.npc.inventory.getProjectile() != null && (melee <= 0 || !this.npc.isInRange(entitylivingbase, melee))){
+        boolean realGearsGun = this.npc.advanced.useRealGears && TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(this.npc.getMainHandItem());
+        // Scripted real-gears NPCs keep their distance and shoot while they still
+        // have ammo; once they run dry they should charge in and melee instead.
+        if (realGearsGun) {
+            if (this.npc.hasTaczAmmoForCurrentGun())
+                return false;
+        } else if (this.npc.inventory.getProjectile() != null && (melee <= 0 || !this.npc.isInRange(entitylivingbase, melee))){
       	   return false;
-        }
-        // Real TACZ gears: don't melee while holding a gun; keep distance and shoot.
-        if (this.npc.advanced.useRealGears && TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(this.npc.getMainHandItem())){
-            return false;
         }
         
     	this.entityTarget = entitylivingbase;
@@ -63,6 +65,12 @@ public class EntityAIAttackTarget extends Goal{
 			return false;
 		if(!npc.isInRange(entityTarget, npc.stats.aggroRange))
 			return false;
+        // If the scripted real-gears NPC picked ammo back up, stop meleeing
+        // and let the ranged attack goal resume shooting.
+        if (this.npc.advanced.useRealGears && TaczGearsInterop.isAvailable()
+                && TaczGearsInterop.isGun(this.npc.getMainHandItem())
+                && this.npc.hasTaczAmmoForCurrentGun())
+            return false;
         int melee = this.npc.stats.ranged.getMeleeRange();
 		if (melee > 0 && !npc.isInRange(entityTarget, melee))
 			return false;

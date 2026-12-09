@@ -611,8 +611,12 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 	public void performRangedAttack(LivingEntity entity, float f) {
         // Real TACZ gears: fire the held gun like a player, using ammo from the NPC inventory.
         // Only applies when the script opted this NPC in via useRealGears(true).
-        if (advanced.useRealGears && tryFireRealGun(entity))
+        // If it is out of ammo, never fall back to the CustomNPCs projectile system;
+        // the melee goal takes over instead.
+        if (advanced.useRealGears && TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(getMainHandItem())) {
+            tryFireRealGun(entity);
             return;
+        }
 
         final ItemStack proj = ItemStackWrapper.MCItem(inventory.getProjectile());
         if(proj == null){
@@ -650,6 +654,28 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
     }
 	
 	/**
+	 * True while the scripted real-gears NPC can still fire its TACZ gun:
+	 * a round is chambered, a magazine/reload is pending, or matching ammo is
+	 * available in the NPC inventory. Once this goes false the NPC should
+	 * abandon ranged attacks and melee.
+	 */
+	public boolean hasTaczAmmoForCurrentGun() {
+		ItemStack gun = getMainHandItem();
+		if (!TaczGearsInterop.isAvailable() || !TaczGearsInterop.isGun(gun))
+			return false;
+		if (TaczGearsInterop.currentAmmo(gun) > 0 || TaczGearsInterop.bulletInBarrel(gun))
+			return true;
+		if (taczPendingAmmo > 0 || System.currentTimeMillis() < taczReloadUntil)
+			return true;
+		for (noppes.npcs.api.item.IItemStack item : inventory.drops.values()) {
+			if (item != null && !item.isEmpty()
+					&& TaczGearsInterop.isAmmoOfGun(gun, ItemStackWrapper.MCItem(item)))
+				return true;
+		}
+		return false;
+	}
+
+	/**
 	 * Fire the TACZ gun in the mainhand like a player would.
 	 * @return true when a shot was attempted via TACZ
 	 */
@@ -683,13 +709,11 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		if (TaczGearsInterop.currentAmmo(gun) <= 0 && !TaczGearsInterop.bulletInBarrel(gun)) {
 			int consumed = consumeAmmoForReload(gun);
 			if (consumed <= 0) {
-				System.out.println("[TACZ] tryFireRealGun: no matching ammo in inventory");
 				return false;
 			}
 			taczPendingAmmo = consumed;
 			long reloadMs = TaczGearsInterop.getReloadTimeMs(gun);
 			taczReloadUntil = now + reloadMs;
-			System.out.println("[TACZ] tryFireRealGun: reloading " + consumed + " rounds for " + reloadMs + "ms");
 			return true;
 		}
 
@@ -707,14 +731,12 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 		String result = TaczGearsInterop.shoot(this, pitch, yaw);
 		if ("NEED_BOLT".equals(result)) {
 			TaczGearsInterop.bolt(this);
-			System.out.println("[TACZ] tryFireRealGun: bolted, will fire next tick");
 			return true;
 		}
 		if ("NO_AMMO".equals(result)) {
 			// shouldn't happen, but retry reload next tick
 			return true;
 		}
-		System.out.println("[TACZ] tryFireRealGun: shoot result=" + result);
 		return true;
 	}
 
