@@ -37,9 +37,8 @@ public class EntityAIRangedAttack extends Goal{
         if (attackTarget == null || !attackTarget.isAlive() || !npc.isInRange(attackTarget, npc.stats.aggroRange))
         	return false;
 
-        // Real gears (TACZ): allow ranged attack when a gun is held even without a configured projectile
-        boolean hasGun = this.npc.advanced.useRealGears || (TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(this.npc.getMainHandItem()));
-        if (!hasGun && this.npc.inventory.getProjectile() == null)
+        // Real gears (TACZ) is opt-in via script; otherwise require a configured projectile
+        if (!this.npc.advanced.useRealGears && this.npc.inventory.getProjectile() == null)
         	return false;
         		
         

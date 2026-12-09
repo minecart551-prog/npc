@@ -330,12 +330,6 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 	    		if(updateClient){
 	    			updateClient();
 	    		}
-	    		// Auto-enable real gears when holding a TACZ gun so the ranged
-	    		// attack goal is registered even if the flag was set after spawn.
-	    		if(TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(getMainHandItem()) && aiRange == null){
-	    			advanced.useRealGears = true;
-	    			updateAI = true;
-	    		}
 	    		if(updateAI){
 	    			updateTasks();
 	    			updateAI = false;
@@ -615,13 +609,8 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 
 	@Override
 	public void performRangedAttack(LivingEntity entity, float f) {
-        // Auto-enable real TACZ gears when the NPC holds a TACZ gun, so it fires
-        // like a player without requiring the script to set the flag explicitly.
-        if (!advanced.useRealGears && TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(getMainHandItem())) {
-            advanced.useRealGears = true;
-            updateAI = true;
-        }
-        // Real TACZ gears: fire the held gun like a player, using ammo from the NPC inventory
+        // Real TACZ gears: fire the held gun like a player, using ammo from the NPC inventory.
+        // Only applies when the script opted this NPC in via useRealGears(true).
         if (advanced.useRealGears && tryFireRealGun(entity))
             return;
 
@@ -882,7 +871,7 @@ public abstract class EntityNPCInterface extends PathfinderMob implements Ranged
 
         	this.goalSelector.addGoal(this.taskCount, aiAttackTarget = new EntityAIAttackTarget(this));
         	
-        	if(this.inventory.getProjectile() != null || this.advanced.useRealGears || (TaczGearsInterop.isAvailable() && TaczGearsInterop.isGun(getMainHandItem()))){
+        	if(this.inventory.getProjectile() != null || this.advanced.useRealGears){
         		this.goalSelector.addGoal(this.taskCount++, aiRange = new EntityAIRangedAttack(this));
         	}
         }

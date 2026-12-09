@@ -77,7 +77,11 @@ public class DataAdvanced implements INPCAdvanced{
         compound.putBoolean("DefendFaction", defendFaction);
         compound.putBoolean("DisablePitch", disablePitch);
         compound.putBoolean("CanRideVehicles", canRideVehicles);
-        compound.putBoolean("UseRealGears", useRealGears);
+        // Only persist the flag when it was explicitly set by a script via
+        // useRealGears(true). The old "UseRealGears" key was written by an
+        // earlier auto-enable bug and is intentionally ignored so NPCs that
+        // merely hold a gun go back to normal behaviour.
+        compound.putBoolean("UseRealGearsScripted", useRealGears);
 
         compound.putInt("Role", this.npc.role.getType());
         compound.putInt("NpcJob", this.npc.job.getType());
@@ -112,7 +116,7 @@ public class DataAdvanced implements INPCAdvanced{
         defendFaction = compound.getBoolean("DefendFaction");
         disablePitch = compound.getBoolean("DisablePitch");
         canRideVehicles = !compound.contains("CanRideVehicles") || compound.getBoolean("CanRideVehicles");
-        useRealGears = compound.getBoolean("UseRealGears");
+        useRealGears = compound.getBoolean("UseRealGearsScripted");
 
         setRole(compound.getInt("Role"));
         setJob(compound.getInt("NpcJob"));
