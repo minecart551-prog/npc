@@ -16,11 +16,13 @@ public class ForgeEventHandler {
     /**
      * Function names offered in the forge script GUI's "Methods" list.
      * These must match the functions actually dispatched to forgeScripts:
-     *  - init:    once whenever the forge scripts (re)load (ForgeScriptData.runScript)
-     *  - tick:    every 20 server ticks (ServerTickHandler.onStartTick)
-     *  - trigger: /noppes script trigger or a script block's trigger (EventHooks)
+     *  - init:            once whenever the forge scripts (re)load (ForgeScriptData.runScript)
+     *  - tick:            every 20 server ticks (ServerTickHandler.onStartTick)
+     *  - trigger:         /noppes script trigger or /commandcontrol (EventHooks, CmdCommandControl)
+     *  - customGuiButton: buttons on a custom GUI created from this script
+     *  - customGuiClosed: the player closed that GUI
      */
-    public static List<String> eventNames = new ArrayList<>(Arrays.asList("init", "tick", "trigger"));
+    public static List<String> eventNames = new ArrayList<>(Arrays.asList("init", "tick", "trigger", "customGuiButton", "customGuiClosed"));
 
 //    private Event lastSeenEvent;
 //

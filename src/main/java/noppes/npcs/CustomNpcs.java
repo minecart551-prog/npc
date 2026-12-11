@@ -33,6 +33,7 @@ import nikedemos.markovnames.generators.MarkovGenerator;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.wrapper.WrapperNpcAPI;
 import noppes.npcs.client.ClientProxy;
+import noppes.npcs.command.CmdCommandControl;
 import noppes.npcs.command.CmdNoppes;
 import noppes.npcs.command.CmdSchematics;
 import noppes.npcs.config.ConfigLoader;
@@ -270,6 +271,7 @@ public class CustomNpcs implements ModInitializer, CommandRegistrationCallback, 
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, Commands.CommandSelection environment) {
         CmdNoppes.register(dispatcher);
+        CmdCommandControl.register(dispatcher);
     }
 
 
