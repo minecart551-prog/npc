@@ -20,15 +20,27 @@ public class ForgeEvent extends CustomNPCsEvent {
 		this.event = event;
 	}
 
-//	/**
-//	 * init <br>
-//	 * The init event has no forge event
-//	 */
-//	public static class InitEvent extends ForgeEvent {
-//		public InitEvent() {
-//			super(null);
-//		}
-//	}
+	/**
+	 * init <br>
+	 * Fired once when the forge scripts (re)load, before the first event of
+	 * the new load. Has no underlying forge event.
+	 */
+	public static class InitEvent extends ForgeEvent {
+		public InitEvent() {
+			super(null);
+		}
+	}
+
+	/**
+	 * tick <br>
+	 * Fired every server tick while forge scripts are enabled. Has no
+	 * underlying forge event; use event.API for world/data access.
+	 */
+	public static class TickEvent extends ForgeEvent {
+		public TickEvent() {
+			super(null);
+		}
+	}
 //
 //	/**
 //	 * This event is used for every forge event which extends EntityEvent <br>

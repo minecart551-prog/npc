@@ -27,7 +27,7 @@ public class GuiScriptGlobal extends GuiNPCInterface {
         super.init();
 
         this.addButton(new GuiButtonNop(this, 0, guiLeft + 38, guiTop + 20, 100, 20, "Players"));
-        this.addButton(new GuiButtonNop(this, 1, guiLeft + 38, guiTop + 50, 100, 20, "Forge (BROKEN)"));
+        this.addButton(new GuiButtonNop(this, 1, guiLeft + 38, guiTop + 50, 100, 20, "Forge"));
     }
 
     @Override

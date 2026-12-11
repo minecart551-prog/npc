@@ -341,6 +341,9 @@ public class ScriptController {
         	if(!file.exists())
         		return false;
         	this.forgeScripts.load(NBTJsonUtil.LoadFile(file));
+        	// Force init() to run again on the next dispatched event so
+        	// freshly loaded scripts initialize (same as setForgeScripts does).
+        	this.forgeScripts.lastInited = -1;
 		} 
         catch (Exception e) {
 			LogWriter.error("Error loading: " + file.getAbsolutePath(), e);

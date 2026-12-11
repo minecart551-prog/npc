@@ -8,11 +8,19 @@ import noppes.npcs.shared.common.util.LogWriter;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class ForgeEventHandler {
 
-    public static List<String> eventNames = new ArrayList<>();
+    /**
+     * Function names offered in the forge script GUI's "Methods" list.
+     * These must match the functions actually dispatched to forgeScripts:
+     *  - init:    once whenever the forge scripts (re)load (ForgeScriptData.runScript)
+     *  - tick:    every 20 server ticks (ServerTickHandler.onStartTick)
+     *  - trigger: /noppes script trigger or a script block's trigger (EventHooks)
+     */
+    public static List<String> eventNames = new ArrayList<>(Arrays.asList("init", "tick", "trigger"));
 
 //    private Event lastSeenEvent;
 //

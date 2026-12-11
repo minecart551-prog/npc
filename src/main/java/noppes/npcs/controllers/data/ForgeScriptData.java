@@ -5,6 +5,7 @@ import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NBTTags;
 import noppes.npcs.api.event.Event;
+import noppes.npcs.api.event.ForgeEvent;
 import noppes.npcs.constants.EnumScriptType;
 import noppes.npcs.controllers.IScriptHandler;
 import noppes.npcs.controllers.ScriptContainer;
@@ -45,17 +46,25 @@ public class ForgeScriptData implements IScriptHandler {
 	}
 
 	public void runScript(EnumScriptType type, Event event){
-		//not used
+		runScript(type.function, event);
 	}
 
 	public void runScript(String type, Event event){
-		if(!isEnabled())
+		if(!isEnabled() || CustomNpcs.Server == null)
 			return;
 		CustomNpcs.Server.submit(() -> {
 			if(ScriptController.Instance.lastLoaded > lastInited){
 				lastInited = ScriptController.Instance.lastLoaded;
-//				if(!type.equals("init")) TODO FORGE
-//					EventHooks.onForgeInit(this);
+				// Scripts were (re)loaded: run init inline BEFORE the event
+				// that triggered this run, so init always precedes the first
+				// tick/trigger of a new load. Running it via a second submit
+				// would queue it after the current event (wrong order).
+				if(!type.equals(EnumScriptType.INIT.function)){
+					Event initEvent = new ForgeEvent.InitEvent();
+					for(ScriptContainer script : scripts){
+						script.run(EnumScriptType.INIT.function, initEvent);
+					}
+				}
 			}
 			for(ScriptContainer script : scripts){
 				script.run(type, event);

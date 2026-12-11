@@ -18,9 +18,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Score;
 import noppes.npcs.api.constants.QuestType;
+import noppes.npcs.api.event.ForgeEvent;
+import noppes.npcs.constants.EnumScriptType;
 import noppes.npcs.constants.SyncType;
 import noppes.npcs.controllers.MassBlockController;
 import noppes.npcs.controllers.SchematicController;
+import noppes.npcs.controllers.ScriptController;
 import noppes.npcs.controllers.SyncController;
 import noppes.npcs.controllers.VisibilityController;
 import noppes.npcs.controllers.data.Availability;
@@ -43,6 +46,12 @@ public class ServerTickHandler implements ServerTickEvents.StartTick, ServerPlay
 		if(ticks++ >= 20){
 			SchematicController.Instance.updateBuilding();
 			MassBlockController.Update();
+
+			// Global forge scripts: dispatch "tick" once per second (20 ticks).
+			// Runs on the server thread via ForgeScriptData's submit queue, so
+			// init (on first run after a (re)load) always precedes the tick.
+			if(CustomNpcs.EnableScripting && ScriptController.Instance != null && ScriptController.Instance.forgeScripts.isEnabled())
+				ScriptController.Instance.forgeScripts.runScript(EnumScriptType.TICK, new ForgeEvent.TickEvent());
 
 			ticks = 0;
 			for(SceneState state : DataScenes.StartedScenes.values()){
